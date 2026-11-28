@@ -68,11 +68,16 @@ npm run check     # validate metadata and code
 npm test          # run regression tests
 ```
 
-`npm run build` writes the public site to `dist/`. It skips assets marked
-`local_only` in `catalog/assets.json` and links to the original source video.
-`npm run dev` keeps those assets available for private inspection when installed
-in the ignored `assets/` directory. It serves a separate build from
-`.local/preview/` on loopback. Use `npm run dev -- --port 8780` to select a port.
+Both builds use the same source and catalog. Keep downloaded research data and
+movies in `assets/`, in-progress analyses and candidate manifests in `work/`, and
+local results in `outputs/`. Git ignores these working files.
+
+- `npm run dev -- --port 8780` builds and serves the local research preview from
+  `.local/preview/` on loopback. It can show installed assets marked `local_only`.
+  See [local review](docs/kymograph-pipeline.md) for candidate cards.
+- `npm run build` writes the public site to `dist/`. It includes eligible cataloged
+  assets and uses source links for restricted media. Preview it with
+  `npm start -- --port 8781` and use `dist/` for deployment.
 
 Edit the interface in `web/`, records in `catalog/`, and analysis in `analysis/`.
 Use this public repository for changes to the website and its build. `dist/` is

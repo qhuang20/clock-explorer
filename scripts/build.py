@@ -167,6 +167,22 @@ def write_runtime_js(path, variable, value):
 def build(
     output=None, minify=True, local_runs=False, local_batch=None, local_media=False
 ):
+    local_media = local_media or local_runs or local_batch is not None
+    destination = (
+        output or (LOCAL_PREVIEW if local_media else ROOT / "dist")
+    ).resolve()
+    # Never remove an arbitrary user folder as a build side effect.
+    if destination == ROOT or not destination.is_relative_to(ROOT):
+        raise ValueError("Build output must be a subdirectory of this repository")
+    if local_media and LOCAL_PREVIEW.parent not in destination.parents:
+        raise ValueError("Local research builds must stay under .local/")
+    if (
+        destination.exists()
+        and destination != ROOT / "dist"
+        and not (destination / ".clock-build").is_file()
+    ):
+        raise ValueError("Custom output must be new or contain .clock-build")
+
     validate()
     manifest = read_json(CATALOG / "assets.json")["files"]
     omitted = {
@@ -192,20 +208,6 @@ def build(
 
         review_cards = list(reviewed_batch(local_batch))
         published_ids = read_json(local_batch).get("published_card_ids")
-    destination = (
-        output or (LOCAL_PREVIEW if local_media else ROOT / "dist")
-    ).resolve()
-    # Never remove an arbitrary user folder as a build side effect.
-    if destination == ROOT or not destination.is_relative_to(ROOT):
-        raise ValueError("Build output must be a subdirectory of this repository")
-    if local_media and LOCAL_PREVIEW.parent not in destination.parents:
-        raise ValueError("Local media builds must stay under .local/")
-    if (
-        destination.exists()
-        and destination != ROOT / "dist"
-        and not (destination / ".clock-build").is_file()
-    ):
-        raise ValueError("Custom output must be new or contain .clock-build")
     destination.mkdir(parents=True, exist_ok=True)
     for child in destination.iterdir():
         if child.is_dir() and not child.is_symlink():
@@ -298,7 +300,7 @@ def build(
         local = (
             source.is_file()
             and entry["group"] != "sources"
-            and (entry.get("local_only") or entry["bytes"] < 25 * 1024 * 1024)
+            and (local_media or entry["bytes"] < 25 * 1024 * 1024)
         )
         if local:
             target = destination / path
@@ -468,12 +470,14 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path)
     parser.add_argument("--no-minify", action="store_true")
     parser.add_argument(
-        "--local-runs", action="store_true", help="Include verified local pilot cards"
+        "--local-runs",
+        action="store_true",
+        help="Include verified pilot cards in the local research build",
     )
     parser.add_argument(
         "--local-batch",
         type=Path,
-        help="Preview a local card manifest separately at review.html",
+        help="Render a card manifest at .local/preview/review.html",
     )
     parser.add_argument(
         "--local-media",

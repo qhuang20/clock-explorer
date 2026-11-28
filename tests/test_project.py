@@ -3,13 +3,24 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from build import build
 from publication import omit_local_media
-from project import CATALOG, asset_path, read_json, runtime_catalog
+from project import CATALOG, ROOT, asset_path, read_json, runtime_catalog
 
 
 class ProjectTests(unittest.TestCase):
+    def test_research_builds_cannot_write_to_dist(self):
+        for options in ({"local_runs": True}, {"local_batch": Path("manifest.json")}):
+            with (
+                self.subTest(options=options),
+                patch("build.validate", side_effect=AssertionError("Started building")),
+                self.assertRaisesRegex(ValueError, "must stay under"),
+            ):
+                build(output=ROOT / "dist", **options)
+
     def test_asset_paths_cannot_escape(self):
         for value in ("../../secret", "/etc/passwd", ""):
             with self.assertRaises(ValueError):

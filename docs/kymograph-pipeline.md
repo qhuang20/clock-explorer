@@ -20,6 +20,7 @@ Run from the project root with NumPy, SciPy, Matplotlib, PyAV and Pillow availab
 work/plot-env/bin/python scripts/kymograph_pipeline.py resume
 python3 scripts/kymograph_pipeline.py status
 python3 scripts/build.py --local-runs
+npm start -- --local-media --port 8780
 ```
 
 Pass one or more job IDs after `resume` to limit the run. Each job has an
@@ -31,9 +32,15 @@ flag to include completed jobs in the local preview; the ordinary site build
 uses the maintained catalogs. The original publisher movies remain under
 `assets/data/sources/<id>/`. The build copies only the presentation assets.
 
-To preview one independently reviewed batch, run
-`npm run build -- --local-batch work/kymograph-batches/<batch>/manifest.json`.
-The manifest maps dataset IDs in `bundles` to the SHA-256 of each neighboring
+To preview one independently reviewed batch, use the local research build:
+
+```sh
+npm run build -- --local-batch work/kymograph-batches/<batch>/manifest.json
+npm start -- --local-media --port 8780
+```
+
+Local run and batch flags select `.local/preview/` by default. The manifest maps
+dataset IDs in `bundles` to the SHA-256 of each neighboring
 `<dataset-id>/bundle.json`. The build verifies those bundles and their assets
 and serves the candidates at `/review.html` on localhost. The main gallery uses
 its usual catalog. After approval, promote the selected datasets into that catalog.

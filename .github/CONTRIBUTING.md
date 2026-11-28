@@ -1,7 +1,6 @@
 # Contributing
 
-The repository is private while preparing its initial community release. Invited
-collaborators can use the same pull-request workflow that will be used publicly.
+Use this repository's pull-request workflow for website and build changes.
 
 ## Before changing code
 

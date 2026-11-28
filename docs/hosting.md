@@ -11,8 +11,8 @@ npm run build
 ```
 
 Upload the contents of `dist/` to a static host of your choice. Keep its directory
-structure and serve `index.html` at the site root. The project does not select a
-hosting provider, account or destination for your copy.
+structure and serve `index.html` at the site root. The local research preview
+under `.local/` contains working media and review material for loopback use.
 
 Optional research assets are included when available locally and within the
 build's size limit; missing files resolve to recorded source URLs. Source archives
