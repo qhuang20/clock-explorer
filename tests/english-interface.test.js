@@ -25,6 +25,7 @@ for (const page of ["app", "help", "license"]) {
     assert.match(mount.outerHTML, /Clock Explorer/);
     assert.match(mount.outerHTML, />Kymographs</);
     assert.match(mount.outerHTML, />Library</);
+    assert.match(mount.outerHTML, /href="project\/"\s*>Project &amp; Paper</);
     assert.match(mount.outerHTML, /href="help\.en\.html"/);
     assert.doesNotMatch(mount.outerHTML, /data-language|languageSwitch/);
     if (page !== "app") {
@@ -37,6 +38,23 @@ for (const page of ["app", "help", "license"]) {
     }
   });
 }
+
+test("project navigation returns to the Atlas and leaves the PDF unlisted", () => {
+  const mount = { outerHTML: "" };
+  vm.runInNewContext(header, {
+    initCitationCopy() {},
+    document: {
+      body: { dataset: { page: "project", tutorials: "available" } },
+      querySelector: () => mount,
+    },
+  });
+  const page = fs.readFileSync("web/project/index.html", "utf8");
+  assert.match(mount.outerHTML, /href="\.\.\/project\/" aria-current="page"/);
+  assert.match(mount.outerHTML, /href="\.\.\/help\.en\.html"/);
+  assert.match(mount.outerHTML, /href="\.\.\/tutorials\.html"/);
+  assert.match(page, /href="\.\.\/index\.html#view=kymographs"/);
+  assert.doesNotMatch(page + mount.outerHTML, /\.pdf/i);
+});
 
 test("existing saved decisions migrate to English while private note text and storage remain intact", async () => {
   const saved = {

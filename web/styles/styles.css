@@ -2482,6 +2482,23 @@ body:has(dialog[open]) {
     font-size: 12px;
   }
 }
+@media (max-width: 560px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0;
+    padding-block-start: 10px;
+  }
+  .topbar nav {
+    width: 100%;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+  .topbar .nav {
+    min-height: 40px;
+  }
+}
 
 /* Distinguish experimental models while keeping the measured reporter visible. */
 .kymoCompareTop .modelMeaning {

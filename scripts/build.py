@@ -22,6 +22,7 @@ from project import (
 from check import validate
 from citation import format_citation
 from card_previews import render_card_previews
+from paper import PAPER_NAME, approved_paper
 from publication import omitted_path, omit_local_media, remove_omitted_references
 
 
@@ -165,7 +166,12 @@ def write_runtime_js(path, variable, value):
 
 
 def build(
-    output=None, minify=True, local_runs=False, local_batch=None, local_media=False
+    output=None,
+    minify=True,
+    local_runs=False,
+    local_batch=None,
+    local_media=False,
+    require_paper=False,
 ):
     local_media = local_media or local_runs or local_batch is not None
     destination = (
@@ -183,6 +189,8 @@ def build(
     ):
         raise ValueError("Custom output must be new or contain .clock-build")
 
+    # Validate the selected copy before clearing a previous build.
+    manuscript = approved_paper(ROOT / ".local/release", required=require_paper)
     validate()
     manifest = read_json(CATALOG / "assets.json")["files"]
     omitted = {
@@ -362,6 +370,7 @@ def build(
     # Shared English footer for the explorer and Help.
     footer = Template((ROOT / "web/partials/footer.html").read_text())
     citation_text, doi_url = format_citation(ROOT / "CITATION.cff")
+    package = read_json(ROOT / "package.json")
     footer_labels = {
         "tagline": "Open science for developmental biology.",
         "project_links": "Project links",
@@ -373,6 +382,8 @@ def build(
         "citation_label": "Citation text",
         "citation_text": citation_text,
         "doi_url": doi_url,
+        "doi": doi_url.removeprefix("https://doi.org/"),
+        "repository_url": package["repository"]["url"].removesuffix(".git"),
     }
     license_title, _, license_body = (
         (ROOT / "LICENSE").read_text().strip().partition("\n\n")
@@ -381,7 +392,7 @@ def build(
         "<p>" + escape(" ".join(paragraph.splitlines())) + "</p>"
         for paragraph in license_body.split("\n\n")
     )
-    pages = ["index.html", "help.en.html", "license.html"]
+    pages = ["index.html", "help.en.html", "license.html", "project/index.html"]
     if tutorial_cases:
         pages.append("tutorials.html")
         tutorial_assets = destination / "assets"
@@ -399,14 +410,19 @@ def build(
         )
     for name in pages:
         labels = {field: escape(value) for field, value in footer_labels.items()}
+        labels["site_root"] = "../" * len(Path(name).parent.parts)
         page = (ROOT / "web" / name).read_text()
         if "tutorials.html" in pages:
             page = page.replace("<body ", '<body data-tutorials="available" ', 1)
         if name == "license.html":
             page = page.replace("<!-- license-title -->", escape(license_title))
             page = page.replace("<!-- license-text -->", license_markup)
+        if name == "project/index.html":
+            page = Template(page).substitute(labels)
         page = page.replace("<!-- site-footer -->", footer.substitute(labels))
-        (destination / name).write_text(page)
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(page)
         if name == "index.html" and local_batch:
             review_page = (
                 page.replace('data-page="app"', 'data-page="review"', 1)
@@ -428,6 +444,8 @@ def build(
                     1,
                 )
             (destination / "review.html").write_text(review_page)
+    if manuscript is not None:
+        (destination / "project" / PAPER_NAME).write_bytes(manuscript)
     shutil.copy2(ROOT / "CITATION.cff", destination / "CITATION.cff")
     shutil.copy2(ROOT / "LICENSE", destination / "LICENSE.txt")
     shutil.copy2(
@@ -442,6 +460,7 @@ def build(
         ("app.js", "web/src/entry.js"),
         ("header.js", "web/src/site-header.js"),
         ("site.css", "web/styles/site.css"),
+        ("project.css", "web/styles/project.css"),
     ]:
         bundle(ROOT / source, destination / "assets" / name, minify)
     (destination / "404.html").write_text(
@@ -454,7 +473,7 @@ def build(
     write_json(
         destination / "build-info.json",
         {
-            "version": read_json(ROOT / "package.json")["version"],
+            "version": package["version"],
             "local_media": local_media,
             "local_assets": copied,
             "remote_assets": len(missing),
@@ -469,6 +488,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--no-minify", action="store_true")
+    parser.add_argument(
+        "--require-paper",
+        action="store_true",
+        help="Stop before rebuilding if the approved manuscript is unavailable",
+    )
     parser.add_argument(
         "--local-runs",
         action="store_true",
@@ -491,4 +515,5 @@ if __name__ == "__main__":
         options.local_runs,
         options.local_batch,
         options.local_media,
+        options.require_paper,
     )

@@ -1,6 +1,7 @@
 # Dependencies, generated site, and optional research downloads
 node_modules/
 dist/
+web/project/*.pdf
 assets/*
 !assets/README.md
 .venv/
